@@ -1,4 +1,4 @@
-name: Build Android APK (همراه مالی من)
+name: Build Signed Release Android APK (همراه مالی من)
 
 on:
   push:
@@ -28,14 +28,23 @@ jobs:
           npm install
           npx cap sync android
 
-      - name: Build Debug APK with Gradle
+      - name: Generate Official Release Keystore & Build Signed Release APK
         working-directory: ./android
         run: |
+          keytool -genkeypair -v \
+            -keystore app/release-key.keystore \
+            -alias hamrahmali \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 10000 \
+            -storepass hamrahmali123 \
+            -keypass hamrahmali123 \
+            -dname "CN=Hamrah Mali, OU=Mobile, O=HamrahMali, L=Tehran, S=Tehran, C=IR"
           chmod +x gradlew
-          ./gradlew assembleDebug
+          ./gradlew assembleRelease
 
-      - name: Upload Ready APK
+      - name: Upload Signed Release APK
         uses: actions/upload-artifact@v4
         with:
-          name: Hamrah-Mali-Android-APK
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: Hamrah-Mali-Signed-Release-APK
+          path: android/app/build/outputs/apk/release/app-release.apk
