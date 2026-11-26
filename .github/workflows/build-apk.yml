@@ -1,4 +1,4 @@
-name: Build Signed Release Android APK (همراه مالی من)
+name: Build Android 15 (Galaxy A56) Signed APK
 
 on:
   push:
@@ -28,7 +28,7 @@ jobs:
           npm install
           npx cap sync android
 
-      - name: Generate Official Release Keystore & Build Signed Release APK
+      - name: Build, Zipalign & V1+V2+V3 Sign APK for Android 15 (Galaxy A56)
         working-directory: ./android
         run: |
           keytool -genkeypair -v \
@@ -43,8 +43,27 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleRelease
 
-      - name: Upload Signed Release APK
+          BUILD_TOOLS_DIR=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -n 1)
+          echo "Using build-tools: $BUILD_TOOLS_DIR"
+          "$BUILD_TOOLS_DIR/zipalign" -p -f -v 4 \
+            app/build/outputs/apk/release/app-release.apk \
+            app/build/outputs/apk/release/Hamrah-Mali-A56-Aligned.apk
+
+          "$BUILD_TOOLS_DIR/apksigner" sign \
+            --ks app/release-key.keystore \
+            --ks-key-alias hamrahmali \
+            --ks-pass pass:hamrahmali123 \
+            --key-pass pass:hamrahmali123 \
+            --v1-signing-enabled true \
+            --v2-signing-enabled true \
+            --v3-signing-enabled true \
+            --out app/build/outputs/apk/release/Hamrah-Mali-A56.apk \
+            app/build/outputs/apk/release/Hamrah-Mali-A56-Aligned.apk
+
+          "$BUILD_TOOLS_DIR/apksigner" verify -v --print-certs app/build/outputs/apk/release/Hamrah-Mali-A56.apk
+
+      - name: Upload Verified Galaxy A56 APK
         uses: actions/upload-artifact@v4
         with:
-          name: Hamrah-Mali-Signed-Release-APK
-          path: android/app/build/outputs/apk/release/app-release.apk
+          name: Hamrah-Mali-A56-Verified-APK
+          path: android/app/build/outputs/apk/release/Hamrah-Mali-A56.apk
