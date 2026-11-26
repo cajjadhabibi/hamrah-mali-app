@@ -1,0 +1,20 @@
+{
+  "name": "همراه مالی من - مدیریت وام، درآمد و سرمایه",
+  "short_name": "همراه مالی",
+  "description": "اپلیکیشن جامع مدیریت وام و اقساط، درآمد، هزینه‌ها، سرمایه‌گذاری و اهداف مالی",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#4f46e5",
+  "orientation": "portrait-primary",
+  "dir": "rtl",
+  "lang": "fa-IR",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "192x192 512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

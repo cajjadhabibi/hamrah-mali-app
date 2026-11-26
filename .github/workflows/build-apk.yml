@@ -1,4 +1,4 @@
-name: Build Android 15 (Galaxy A56) Signed APK
+name: Build Pure Native Android APK (همراه مالی من)
 
 on:
   push:
@@ -12,25 +12,16 @@ jobs:
       - name: Checkout Source
         uses: actions/checkout@v4
 
-      - name: Set up JDK 21
+      - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
-          java-version: '21'
+          java-version: '17'
           distribution: 'temurin'
 
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-
-      - name: Install dependencies & sync Capacitor
-        run: |
-          npm install
-          npx cap sync android
-
-      - name: Build, Zipalign & V1+V2+V3 Sign APK for Android 15 (Galaxy A56)
+      - name: Build Pure Native Signed APK
         working-directory: ./android
         run: |
+          rm -f app/release-key.keystore
           keytool -genkeypair -v \
             -keystore app/release-key.keystore \
             -alias hamrahmali \
@@ -41,13 +32,12 @@ jobs:
             -keypass hamrahmali123 \
             -dname "CN=Hamrah Mali, OU=Mobile, O=HamrahMali, L=Tehran, S=Tehran, C=IR"
           chmod +x gradlew
-          ./gradlew assembleRelease
+          ./gradlew clean assembleRelease
 
           BUILD_TOOLS_DIR=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -n 1)
-          echo "Using build-tools: $BUILD_TOOLS_DIR"
           "$BUILD_TOOLS_DIR/zipalign" -p -f -v 4 \
             app/build/outputs/apk/release/app-release.apk \
-            app/build/outputs/apk/release/Hamrah-Mali-A56-Aligned.apk
+            app/build/outputs/apk/release/Hamrah-Mali-Native-Aligned.apk
 
           "$BUILD_TOOLS_DIR/apksigner" sign \
             --ks app/release-key.keystore \
@@ -57,13 +47,14 @@ jobs:
             --v1-signing-enabled true \
             --v2-signing-enabled true \
             --v3-signing-enabled true \
-            --out app/build/outputs/apk/release/Hamrah-Mali-A56.apk \
-            app/build/outputs/apk/release/Hamrah-Mali-A56-Aligned.apk
+            --out app/build/outputs/apk/release/Hamrah-Mali-Native.apk \
+            app/build/outputs/apk/release/Hamrah-Mali-Native-Aligned.apk
 
-          "$BUILD_TOOLS_DIR/apksigner" verify -v --print-certs app/build/outputs/apk/release/Hamrah-Mali-A56.apk
+          "$BUILD_TOOLS_DIR/apksigner" verify -v app/build/outputs/apk/release/Hamrah-Mali-Native.apk
+          "$BUILD_TOOLS_DIR/aapt2" dump badging app/build/outputs/apk/release/Hamrah-Mali-Native.apk
 
-      - name: Upload Verified Galaxy A56 APK
+      - name: Upload Pure Native APK
         uses: actions/upload-artifact@v4
         with:
-          name: Hamrah-Mali-A56-Verified-APK
-          path: android/app/build/outputs/apk/release/Hamrah-Mali-A56.apk
+          name: Hamrah-Mali-Pure-Native-APK
+          path: android/app/build/outputs/apk/release/Hamrah-Mali-Native.apk

@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#4f46e5" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>همراه مالی من | مدیریت وام، درآمد، هزینه و سرمایه</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="toast" class="toast">عملیات با موفقیت انجام شد</div>
+
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="app-header">
+      <div class="brand">
+        <div class="brand-logo">💎</div>
+        <div class="brand-text">
+          <h1>همراه مالی من</h1>
+          <span id="todayJalali">تقویم هوشمند مالی</span>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button id="currencyToggle" class="currency-badge" title="تغییر واحد پول">تومان</button>
+        <button id="installAppBtn" class="icon-btn" title="نصب روی گوشی" style="display:none;">📲</button>
+        <button id="themeToggle" class="icon-btn" title="تغییر تم شب/روز">☀️</button>
+      </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="app-content">
+
+      <!-- TAB 1: DASHBOARD -->
+      <section id="tab-dashboard" class="tab-pane active">
+        <div class="hero-card">
+          <div class="hero-top">
+            <span class="hero-label">خالص دارایی کل (موجودی + سرمایه - بدهی وام)</span>
+            <span class="hero-date" id="heroNetBadge">وضعیت تراز</span>
+          </div>
+          <div class="hero-balance">
+            <span id="netWorthAmount">0</span>
+            <small class="currency-unit">تومان</small>
+          </div>
+          <div class="hero-stats">
+            <div class="hero-stat-item">
+              <div class="stat-dot up">↑</div>
+              <div class="stat-info">
+                <span>موجودی نقدی (درآمد - هزینه)</span>
+                <strong id="cashBalanceAmount">0</strong>
+              </div>
+            </div>
+            <div class="hero-stat-item">
+              <div class="stat-dot down">⏳</div>
+              <div class="stat-info">
+                <span>مجموع اقساط ماهانه</span>
+                <strong id="monthlyInstallmentTotal">0</strong>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Due Installment Alert -->
+        <div id="dueAlertContainer"></div>
+
+        <!-- Quick Actions -->
+        <div class="quick-actions">
+          <button class="quick-btn" onclick="openTxModal('income')">
+            <div class="q-icon" style="background:var(--success-light);color:var(--success);">➕</div>
+            <span>ثبت درآمد</span>
+          </button>
+          <button class="quick-btn" onclick="openTxModal('expense')">
+            <div class="q-icon" style="background:var(--danger-light);color:var(--danger);">➖</div>
+            <span>ثبت هزینه</span>
+          </button>
+          <button class="quick-btn" onclick="openModal('loanModal')">
+            <div class="q-icon" style="background:var(--warning-light);color:var(--warning);">🏦</div>
+            <span>وام جدید</span>
+          </button>
+          <button class="quick-btn" onclick="openModal('investModal')">
+            <div class="q-icon" style="background:var(--info-light);color:var(--info);">📈</div>
+            <span>ثبت سرمایه</span>
+          </button>
+        </div>
+
+        <!-- 4 Summary Cards -->
+        <div class="summary-grid">
+          <div class="summary-card" onclick="switchTab('transactions')">
+            <div class="summary-head">
+              <span class="summary-title">کل درآمدها</span>
+              <div class="summary-icon income">💰</div>
+            </div>
+            <div class="summary-value" id="totalIncomeCard">0</div>
+            <div class="summary-sub" id="incomeCountSub">0 تراکنش ثبت شده</div>
+          </div>
+
+          <div class="summary-card" onclick="switchTab('transactions')">
+            <div class="summary-head">
+              <span class="summary-title">کل هزینه‌ها</span>
+              <div class="summary-icon expense">🛒</div>
+            </div>
+            <div class="summary-value" id="totalExpenseCard">0</div>
+            <div class="summary-sub" id="expenseCountSub">0 تراکنش ثبت شده</div>
+          </div>
+
+          <div class="summary-card" onclick="switchTab('loans')">
+            <div class="summary-head">
+              <span class="summary-title">مانده بدهی وام‌ها</span>
+              <div class="summary-icon loan">🏦</div>
+            </div>
+            <div class="summary-value" id="totalLoanDebtCard">0</div>
+            <div class="summary-sub" id="activeLoansSub">0 وام فعال</div>
+          </div>
+
+          <div class="summary-card" onclick="switchTab('investments')">
+            <div class="summary-head">
+              <span class="summary-title">ارزش روز سرمایه‌ها</span>
+              <div class="summary-icon invest">💎</div>
+            </div>
+            <div class="summary-value" id="totalInvestCard">0</div>
+            <div class="summary-sub" id="investProfitSub">سود/زیان: 0</div>
+          </div>
+        </div>
+
+        <!-- Expense Breakdown by Category -->
+        <div class="card">
+          <div class="section-header" style="margin-top:0;">
+            <span class="section-title">📊 تفکیک هزینه‌ها بر اساس دسته‌بندی</span>
+          </div>
+          <div id="expenseCategoryChart"></div>
+        </div>
+
+        <!-- Recent Transactions -->
+        <div class="section-header">
+          <span class="section-title">🕒 آخرین تراکنش‌ها</span>
+          <button class="section-action" onclick="switchTab('transactions')">مشاهده همه</button>
+        </div>
+        <div id="recentTransactionsList" class="tx-list"></div>
+      </section>
+
+      <!-- TAB 2: LOANS & INSTALLMENTS -->
+      <section id="tab-loans" class="tab-pane">
+        <div class="card" style="background:linear-gradient(135deg, rgba(245,158,11,0.18), rgba(99,102,241,0.15));">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+            <div>
+              <span style="font-size:12px;color:var(--text-secondary);">مجموع بدهی باقی‌مانده وام‌ها</span>
+              <h2 id="loansTabRemainingDebt" style="font-size:22px;margin-top:4px;">0</h2>
+            </div>
+            <button class="btn btn-primary" onclick="openModal('loanModal')">+ افزودن وام</button>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;font-size:12px;border-top:1px solid var(--border-color);padding-top:10px;">
+            <div>
+              <span style="color:var(--text-secondary);display:block;font-size:11px;">کل وام‌های دریافتی</span>
+              <strong id="loansTabTotalAmount">0</strong>
+            </div>
+            <div>
+              <span style="color:var(--text-secondary);display:block;font-size:11px;">پرداخت‌شده تا امروز</span>
+              <strong id="loansTabPaidAmount" style="color:var(--success);">0</strong>
+            </div>
+            <div>
+              <span style="color:var(--text-secondary);display:block;font-size:11px;">قسط ماهانه کل</span>
+              <strong id="loansTabMonthlySum" style="color:var(--warning);">0</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="filter-bar">
+          <button class="filter-pill active" onclick="setLoanFilter('all', this)">همه وام‌ها</button>
+          <button class="filter-pill" onclick="setLoanFilter('active', this)">در حال پرداخت</button>
+          <button class="filter-pill" onclick="setLoanFilter('completed', this)">تسویه شده</button>
+        </div>
+
+        <div id="loansListContainer"></div>
+      </section>
+
+      <!-- TAB 3: INCOME & EXPENSES -->
+      <section id="tab-transactions" class="tab-pane">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;">
+          <button class="btn btn-success" style="padding:12px;" onclick="openTxModal('income')">➕ ثبت درآمد جدید</button>
+          <button class="btn" style="background:var(--danger);color:#fff;padding:12px;" onclick="openTxModal('expense')">➖ ثبت هزینه جدید</button>
+        </div>
+
+        <!-- Monthly Budget Progress -->
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <span style="font-size:13px;font-weight:700;">🎯 سقف بودجه هزینه ماهانه</span>
+            <button class="section-action" onclick="openModal('budgetModal')">تنظیم بودجه</button>
+          </div>
+          <div class="progress-labels">
+            <span id="budgetSpentLabel">هزینه شده: 0</span>
+            <span id="budgetLimitLabel">سقف: نامحدود</span>
+          </div>
+          <div class="progress-bar">
+            <div id="budgetProgressBar" class="progress-fill" style="width:0%;"></div>
+          </div>
+        </div>
+
+        <div class="search-box">
+          <input type="text" id="txSearchInput" class="form-control" placeholder="🔍 جستجو در عنوان، دسته‌بندی یا توضیحات..." oninput="renderTransactions()" />
+        </div>
+
+        <div class="filter-bar">
+          <button class="filter-pill active" onclick="setTxFilter('all', this)">همه تراکنش‌ها</button>
+          <button class="filter-pill" onclick="setTxFilter('income', this)">فقط درآمدها</button>
+          <button class="filter-pill" onclick="setTxFilter('expense', this)">فقط هزینه‌ها</button>
+        </div>
+
+        <div id="allTransactionsList" class="tx-list"></div>
+      </section>
+
+      <!-- TAB 4: INVESTMENTS & ASSETS -->
+      <section id="tab-investments" class="tab-pane">
+        <div class="card" style="background:linear-gradient(135deg, rgba(6,182,212,0.18), rgba(16,185,129,0.15));">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+            <div>
+              <span style="font-size:12px;color:var(--text-secondary);">ارزش روز سبد سرمایه‌گذاری</span>
+              <h2 id="investTabCurrentValue" style="font-size:22px;margin-top:4px;">0</h2>
+            </div>
+            <button class="btn btn-primary" onclick="openModal('investModal')">+ دارایی جدید</button>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:12px;border-top:1px solid var(--border-color);padding-top:10px;">
+            <div>
+              <span style="color:var(--text-secondary);display:block;font-size:11px;">مبلغ کل خرید (سرمایه اولیه)</span>
+              <strong id="investTabBuyValue">0</strong>
+            </div>
+            <div>
+              <span style="color:var(--text-secondary);display:block;font-size:11px;">سود / زیان خالص</span>
+              <strong id="investTabProfitLoss">0</strong>
+            </div>
+          </div>
+        </div>
+
+        <!-- Asset Allocation Chart -->
+        <div class="card">
+          <div class="section-header" style="margin-top:0;">
+            <span class="section-title">🥧 ترکیب دارایی‌ها</span>
+          </div>
+          <div id="assetAllocationBars"></div>
+        </div>
+
+        <div id="investmentsListContainer"></div>
+      </section>
+
+      <!-- TAB 5: GOALS & BACKUP/SETTINGS -->
+      <section id="tab-more" class="tab-pane">
+        <!-- Financial Goals / Piggy Bank -->
+        <div class="section-header" style="margin-top:0;">
+          <span class="section-title">🎯 قلک و اهداف مالی (پس‌انداز هدفمند)</span>
+          <button class="btn btn-primary btn-sm" onclick="openModal('goalModal')">+ هدف جدید</button>
+        </div>
+        <div id="goalsListContainer"></div>
+
+        <!-- Backup & Restore -->
+        <div class="section-header">
+          <span class="section-title">💾 پشتیبان‌گیری و مدیریت داده‌ها</span>
+        </div>
+        <div class="card">
+          <p style="font-size:12px;color:var(--text-secondary);margin-bottom:14px;line-height:1.7;">
+            تمام اطلاعات شما به صورت کاملاً امن روی حافظه گوشی/سیستم خودتان ذخیره می‌شود. می‌توانید فایل پشتیبان تهیه کنید یا اطلاعات را به اکسل منتقل نمایید.
+          </p>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;">
+            <button class="btn btn-primary" onclick="exportBackupJSON()">📥 دانلود فایل پشتیبان</button>
+            <label class="btn btn-outline" style="cursor:pointer;margin:0;">
+              📤 بازیابی پشتیبان
+              <input type="file" accept=".json" style="display:none;" onchange="importBackupJSON(event)" />
+            </label>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+            <button class="btn btn-outline" onclick="exportTransactionsCSV()">📊 خروجی اکسل (CSV)</button>
+            <button class="btn btn-danger" onclick="resetAllData()">🗑️ پاکسازی کل داده‌ها</button>
+          </div>
+        </div>
+
+        <!-- Install Guide on Android -->
+        <div class="card">
+          <h4 style="font-size:14px;margin-bottom:8px;">📱 راهنمای نصب روی اندروید</h4>
+          <p style="font-size:12px;color:var(--text-secondary);line-height:1.8;">
+            ۱. اگر این برنامه را در مرورگر کروم گوشی باز کرده‌اید، از منوی سه‌نقطه بالا گزینه <strong>Add to Home screen (افزودن به صفحه اصلی)</strong> را بزنید تا مثل یک اپلیکیشن مستقل نصب شود.<br/>
+            ۲. همچنین پروژه دارای تنظیمات Capacitor است و با اجرای اسکریپت <code>ساخت-فایل-اندروید.bat</code> می‌توانید خروجی مستقیم <code>.apk</code> بگیرید.
+          </p>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Bottom Navigation -->
+    <nav class="bottom-nav">
+      <button class="nav-item active" data-tab="dashboard" onclick="switchTab('dashboard')">
+        <span class="nav-icon">🏠</span>
+        <span>داشبورد</span>
+      </button>
+      <button class="nav-item" data-tab="loans" onclick="switchTab('loans')">
+        <span class="nav-icon">🏦</span>
+        <span>وام و اقساط</span>
+      </button>
+      <button class="nav-item" data-tab="transactions" onclick="switchTab('transactions')">
+        <span class="nav-icon">💳</span>
+        <span>درآمد و هزینه</span>
+      </button>
+      <button class="nav-item" data-tab="investments" onclick="switchTab('investments')">
+        <span class="nav-icon">📈</span>
+        <span>سرمایه‌ها</span>
+      </button>
+      <button class="nav-item" data-tab="more" onclick="switchTab('more')">
+        <span class="nav-icon">🎯</span>
+        <span>اهداف و تنظیمات</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- MODAL 1: ADD INCOME / EXPENSE -->
+  <div id="txModal" class="modal-backdrop">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h3 id="txModalTitle">ثبت تراکنش جدید</h3>
+        <button class="icon-btn" onclick="closeModal('txModal')">✕</button>
+      </div>
+      <form id="txForm" onsubmit="saveTransaction(event)">
+        <div class="type-switch">
+          <button type="button" id="typeBtnIncome" class="type-btn active income" onclick="setTxFormType('income')">درآمد (+)</button>
+          <button type="button" id="typeBtnExpense" class="type-btn expense" onclick="setTxFormType('expense')">هزینه (-)</button>
+        </div>
+        <input type="hidden" id="txType" value="income" />
+
+        <div class="form-group">
+          <label>عنوان تراکنش</label>
+          <input type="text" id="txTitle" class="form-control" placeholder="مثلاً: حقوق آبان، خرید سوپرمارکت..." required />
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>مبلغ (<span class="currency-unit">تومان</span>)</label>
+            <input type="number" id="txAmount" class="form-control" placeholder="مثلاً 15000000" min="1" required />
+          </div>
+          <div class="form-group">
+            <label>دسته‌بندی</label>
+            <select id="txCategory" class="form-control"></select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>تاریخ شمسی</label>
+            <input type="text" id="txDate" class="form-control" placeholder="1405/09/05" required />
+          </div>
+          <div class="form-group">
+            <label>یادداشت (اختیاری)</label>
+            <input type="text" id="txNote" class="form-control" placeholder="توضیحات..." />
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary" style="width:100%;padding:12px;font-size:14px;">✅ ذخیره تراکنش</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 2: ADD LOAN -->
+  <div id="loanModal" class="modal-backdrop">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h3>🏦 ثبت وام جدید</h3>
+        <button class="icon-btn" onclick="closeModal('loanModal')">✕</button>
+      </div>
+      <form id="loanForm" onsubmit="saveLoan(event)">
+        <div class="form-row">
+          <div class="form-group">
+            <label>عنوان وام</label>
+            <input type="text" id="loanTitle" class="form-control" placeholder="مثلاً: وام ازدواج، وام مسکن..." required />
+          </div>
+          <div class="form-group">
+            <label>نام بانک / موسسه</label>
+            <input type="text" id="loanBank" class="form-control" placeholder="مثلاً: بانک ملت، رسالت..." required />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>مبلغ کل وام دریافتی (<span class="currency-unit">تومان</span>)</label>
+            <input type="number" id="loanPrincipal" class="form-control" placeholder="مثلاً 100000000" min="1" required />
+          </div>
+          <div class="form-group">
+            <label>مبلغ هر قسط (<span class="currency-unit">تومان</span>)</label>
+            <input type="number" id="loanInstallmentAmount" class="form-control" placeholder="مثلاً 3200000" min="1" required />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>تعداد کل اقساط (ماه)</label>
+            <input type="number" id="loanTotalCount" class="form-control" placeholder="مثلاً 36" min="1" required />
+          </div>
+          <div class="form-group">
+            <label>تعداد اقساط پرداخت‌شده تا الان</label>
+            <input type="number" id="loanPaidCount" class="form-control" value="0" min="0" required />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>روز سررسید هر ماه (۱ تا ۳۱)</label>
+            <input type="number" id="loanDueDay" class="form-control" placeholder="مثلاً 15" min="1" max="31" required />
+          </div>
+          <div class="form-group">
+            <label>تاریخ شروع وام (شمسی)</label>
+            <input type="text" id="loanStartDate" class="form-control" placeholder="1405/01/15" required />
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary" style="width:100%;padding:12px;font-size:14px;">✅ ثبت وام در لیست</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 3: ADD / EDIT INVESTMENT -->
+  <div id="investModal" class="modal-backdrop">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h3>📈 ثبت سرمایه و دارایی جدید</h3>
+        <button class="icon-btn" onclick="closeModal('investModal')">✕</button>
+      </div>
+      <form id="investForm" onsubmit="saveInvestment(event)">
+        <div class="form-row">
+          <div class="form-group">
+            <label>نام دارایی</label>
+            <input type="text" id="invName" class="form-control" placeholder="مثلاً: سکه امامی، طلا ۱۸ عیار، تتر..." required />
+          </div>
+          <div class="form-group">
+            <label>نوع بازار / دارایی</label>
+            <select id="invType" class="form-control">
+              <option value="طلا و سکه">🪙 طلا و سکه</option>
+              <option value="ارز و کریپتو">💵 ارز و رمزارز</option>
+              <option value="بورس و صندوق">📊 بورس و صندوق درآمد ثابت</option>
+              <option value="سپرده بانکی">🏦 سپرده بانکی</option>
+              <option value="ملک و خودرو">🏠 ملک و خودرو</option>
+              <option value="سایر دارایی‌ها">💎 سایر دارایی‌ها</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>مقدار / تعداد (مثلاً گرم یا عدد)</label>
+            <input type="number" step="any" id="invQuantity" class="form-control" placeholder="مثلاً 10.5" min="0.0001" required />
+          </div>
+          <div class="form-group">
+            <label>واحد شمارش</label>
+            <input type="text" id="invUnit" class="form-control" placeholder="مثلاً: گرم، عدد، دلار، سهم" required />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>مبلغ کل خرید شما (<span class="currency-unit">تومان</span>)</label>
+            <input type="number" id="invBuyTotal" class="form-control" placeholder="کل پولی که پرداخت کردید" min="1" required />
+          </div>
+          <div class="form-group">
+            <label>ارزش کل فعلی (<span class="currency-unit">تومان</span>)</label>
+            <input type="number" id="invCurrentTotal" class="form-control" placeholder="ارزش روز دارایی" min="1" required />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>تاریخ خرید (شمسی)</label>
+          <input type="text" id="invDate" class="form-control" placeholder="1405/06/10" required />
+        </div>
+
+        <button type="submit" class="btn btn-primary" style="width:100%;padding:12px;font-size:14px;">✅ ذخیره دارایی</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 4: ADD GOAL -->
+  <div id="goalModal" class="modal-backdrop">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h3>🎯 تعریف هدف مالی جدید</h3>
+        <button class="icon-btn" onclick="closeModal('goalModal')">✕</button>
+      </div>
+      <form id="goalForm" onsubmit="saveGoal(event)">
+        <div class="form-group">
+          <label>عنوان هدف</label>
+          <input type="text" id="goalTitle" class="form-control" placeholder="مثلاً: خرید لپ‌تاپ، سفر، صندوق اضطراری..." required />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>مبلغ هدف (<span class="currency-unit">تومان</span>)</label>
+            <input type="number" id="goalTarget" class="form-control" placeholder="مثلاً 60000000" min="1" required />
+          </div>
+          <div class="form-group">
+            <label>پس‌انداز فعلی (<span class="currency-unit">تومان</span>)</label>
+            <input type="number" id="goalCurrent" class="form-control" value="0" min="0" required />
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;padding:12px;font-size:14px;">✅ ایجاد هدف</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 5: BUDGET SETTING -->
+  <div id="budgetModal" class="modal-backdrop">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h3>🎯 تنظیم سقف بودجه هزینه ماهانه</h3>
+        <button class="icon-btn" onclick="closeModal('budgetModal')">✕</button>
+      </div>
+      <form onsubmit="saveBudget(event)">
+        <div class="form-group">
+          <label>حداکثر مبلغ مجاز هزینه در ماه (<span class="currency-unit">تومان</span>)</label>
+          <input type="number" id="budgetInput" class="form-control" placeholder="مثلاً 25000000" min="0" required />
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;padding:12px;">✅ ذخیره بودجه</button>
+      </form>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
