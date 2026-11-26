@@ -1,0 +1,8 @@
+{
+  "appId": "ir.hamrahmali.app",
+  "appName": "همراه مالی من",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+}
